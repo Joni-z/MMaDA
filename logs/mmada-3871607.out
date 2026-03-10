@@ -1,0 +1,100 @@
+CUDA_VISIBLE_DEVICES=2
+Train script: training/train_mmada.py
+Config: ./configs/mmada_pretraining_stage1_llada_instruct.yaml
+Precision: bf16
+The following values were not passed to `accelerate launch` and had defaults used instead:
+	`--num_machines` was set to a value of `1`
+	`--dynamo_backend` was set to a value of `'no'`
+To avoid this warning pass in values for each of the problematic parameters or run `accelerate config`.
+03/09/2026 23:37:54 - INFO - __main__ - Distributed environment: NO
+Num processes: 1
+Process index: 0
+Local process index: 0
+Device: cpu
+
+Mixed precision type: bf16
+
+wandb: [wandb.login()] Loaded credentials for https://api.wandb.ai from /home/zz5070/.netrc.
+wandb: Currently logged in as: joniz (joniz-new-york-university) to https://api.wandb.ai. Use `wandb login --relogin` to force relogin
+wandb: setting up run aghrb6tl
+wandb: Tracking run with wandb version 0.25.0
+wandb: Run data is saved locally in /scratch/zz5070/MMaDA/wandb/run-20260309_233754-aghrb6tl
+wandb: Run `wandb offline` to turn off syncing.
+wandb: Syncing run mmada-training-stage1-llada-instruct
+wandb: ⭐️ View project at https://wandb.ai/joniz-new-york-university/mmada-training-stage1
+wandb: 🚀 View run at https://wandb.ai/joniz-new-york-university/mmada-training-stage1/runs/aghrb6tl
+03/09/2026 23:37:58 - INFO - root - Saving config to /scratch/zz5070/MMaDA/results/mmada-training-stage1-llada-instruct/config.yaml
+03/09/2026 23:37:58 - INFO - __main__ - Loading models and optimizer
+self.sptids_dict: {'<|soi|>': tensor([126084]), '<|eoi|>': tensor([126085]), '<|sov|>': tensor([126086]), '<|eov|>': tensor([126087]), '<|t2i|>': tensor([126088]), '<|mmu|>': tensor([126089]), '<|t2v|>': tensor([126090]), '<|v2v|>': tensor([126091]), '<|lvg|>': tensor([126092]), '[iPAD]': tensor([126093]), '<|r2i|>': tensor([126094]), '<|sot|>': tensor([126080]), '<|eot|>': tensor([126081]), '<|end_header_id|>': tensor([126347]), '<|eot_id|>': tensor([126348]), '<|start_header_id|>': tensor([126346])}
+special tokens : 
+ {'<|soi|>': tensor([126084]), '<|eoi|>': tensor([126085]), '<|sov|>': tensor([126086]), '<|eov|>': tensor([126087]), '<|t2i|>': tensor([126088]), '<|mmu|>': tensor([126089]), '<|t2v|>': tensor([126090]), '<|v2v|>': tensor([126091]), '<|lvg|>': tensor([126092]), '[iPAD]': tensor([126093]), '<|r2i|>': tensor([126094]), '<|sot|>': tensor([126080]), '<|eot|>': tensor([126081]), '<|end_header_id|>': tensor([126347]), '<|eot_id|>': tensor([126348]), '<|start_header_id|>': tensor([126346])}
+Working with z of shape (1, 13, 16, 16) = 3328 dimensions.
+Look-up free quantizer with codebook size: 8192
+Downloading shards:   0%|          | 0/6 [00:00<?, ?it/s]Downloading shards:  17%|█▋        | 1/6 [00:02<00:11,  2.34s/it]Downloading shards:  33%|███▎      | 2/6 [00:05<00:11,  2.99s/it]Downloading shards:  50%|█████     | 3/6 [00:09<00:09,  3.12s/it]Downloading shards:  67%|██████▋   | 4/6 [00:12<00:06,  3.11s/it]Downloading shards:  83%|████████▎ | 5/6 [00:15<00:03,  3.06s/it]Downloading shards: 100%|██████████| 6/6 [00:17<00:00,  2.85s/it]Downloading shards: 100%|██████████| 6/6 [00:17<00:00,  2.93s/it]
+Initializing MMadaModelLM with config: MMadaConfig {
+  "_attn_implementation_autoset": true,
+  "_name_or_path": "GSAI-ML/LLaDA-8B-Instruct",
+  "activation_type": "silu",
+  "alibi": false,
+  "alibi_bias_max": 8.0,
+  "architectures": [
+    "LLaDAModelLM"
+  ],
+  "attention_dropout": 0.0,
+  "attention_layer_norm": false,
+  "attention_layer_norm_with_affine": true,
+  "auto_map": {
+    "AutoConfig": "GSAI-ML/LLaDA-8B-Instruct--configuration_llada.LLaDAConfig",
+    "AutoModel": "GSAI-ML/LLaDA-8B-Instruct--modeling_llada.LLaDAModelLM",
+    "AutoModelForCausalLM": "GSAI-ML/LLaDA-8B-Instruct--modeling_llada.LLaDAModelLM"
+  },
+  "bias_for_layer_norm": false,
+  "block_group_size": 1,
+  "block_type": "llama",
+  "codebook_size": 8192,
+  "d_model": 4096,
+  "embedding_dropout": 0.0,
+  "embedding_size": 126464,
+  "eos_token_id": 126081,
+  "flash_attention": false,
+  "include_bias": false,
+  "include_qkv_bias": false,
+  "init_cutoff_factor": null,
+  "init_device": "meta",
+  "init_fn": "mitchell",
+  "init_std": 0.02,
+  "input_emb_norm": false,
+  "layer_norm_type": "rms",
+  "layer_norm_with_affine": true,
+  "llm_vocab_size": 126464,
+  "mask_token_id": 126336,
+  "max_sequence_length": 4096,
+  "mlp_hidden_size": 12288,
+  "mlp_ratio": 4,
+  "model_type": "mmada",
+  "multi_query_attention": null,
+  "n_heads": 32,
+  "n_kv_heads": 32,
+  "n_layers": 32,
+  "new_vocab_size": 134656,
+  "num_new_special_tokens": 0,
+  "num_vq_tokens": 256,
+  "pad_token_id": 126081,
+  "precision": "amp_bf16",
+  "pretrained_model_path": "GSAI-ML/LLaDA-8B-Instruct",
+  "residual_dropout": 0.0,
+  "rms_norm_eps": 1e-05,
+  "rope": true,
+  "rope_full_precision": true,
+  "rope_theta": 500000.0,
+  "scale_logits": false,
+  "tie_word_embeddings": false,
+  "transformers_version": "4.46.0",
+  "use_cache": false,
+  "vocab_size": 126464,
+  "w_clip_vit": false,
+  "weight_tying": false
+}
+
+Loading checkpoint shards:   0%|          | 0/6 [00:00<?, ?it/s]Loading checkpoint shards:  17%|█▋        | 1/6 [00:00<00:01,  3.93it/s]Loading checkpoint shards:  33%|███▎      | 2/6 [00:00<00:00,  4.71it/s]Loading checkpoint shards:  50%|█████     | 3/6 [00:00<00:00,  4.65it/s]Loading checkpoint shards:  67%|██████▋   | 4/6 [00:00<00:00,  4.65it/s]Loading checkpoint shards:  83%|████████▎ | 5/6 [00:01<00:00,  4.96it/s]Loading checkpoint shards: 100%|██████████| 6/6 [00:01<00:00,  4.12it/s]Loading checkpoint shards: 100%|██████████| 6/6 [00:01<00:00,  4.38it/s]
+The new embeddings will be initialized from a multivariate normal distribution that has old embeddings' mean and covariance. As described in this article: https://nlp.stanford.edu/~johnhew/vocab-expansion.html. To disable this, use `mean_resizing=False`

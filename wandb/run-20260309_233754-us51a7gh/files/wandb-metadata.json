@@ -1,0 +1,86 @@
+{
+  "os":  "Linux-5.14.0-570.12.1.el9_6.x86_64-x86_64-with-glibc2.34",
+  "python":  "CPython 3.10.19",
+  "startedAt":  "2026-03-10T03:37:54.865476Z",
+  "args":  [
+    "config=./configs/mmada_pretraining_stage1_llada_instruct_rectified_flow.yaml"
+  ],
+  "program":  "/scratch/zz5070/MMaDA/training/train_mmada.py",
+  "codePath":  "training/train_mmada.py",
+  "codePathLocal":  "training/train_mmada.py",
+  "git":  {
+    "remote":  "git@github.com:Joni-z/MMaDA.git",
+    "commit":  "3cdb8709635beb29f66e4e23cd66060872ac3996"
+  },
+  "email":  "zz5070@nyu.edu",
+  "root":  "/scratch/zz5070/MMaDA",
+  "host":  "ga032.hpc.nyu.edu",
+  "executable":  "/scratch/zz5070/miniconda3/envs/VLM/bin/python3.10",
+  "cpu_count":  80,
+  "cpu_count_logical":  80,
+  "gpu":  "NVIDIA A100-SXM4-80GB",
+  "gpu_count":  1,
+  "disk":  {
+    "/":  {
+      "total":  "83818971136",
+      "used":  "25835323392"
+    }
+  },
+  "memory":  {
+    "total":  "1081288433664"
+  },
+  "gpu_nvidia":  [
+    {
+      "name":  "NVIDIA A100-SXM4-80GB",
+      "memoryTotal":  "85899345920",
+      "cudaCores":  6912,
+      "architecture":  "Ampere",
+      "uuid":  "GPU-8ee45b5e-4a5e-594e-5b6a-a5042d2bb6a7"
+    }
+  ],
+  "cudaVersion":  "13.0",
+  "slurm":  {
+    "cluster_name":  "torch",
+    "conf":  "/opt/slurm/data/slurmd/conf-cache/slurm.conf",
+    "cpus_on_node":  "8",
+    "cpus_per_task":  "8",
+    "gpus_on_node":  "1",
+    "gtids":  "0",
+    "job_account":  "torch_pr_63_tandon_advanced",
+    "job_cpus_per_node":  "8",
+    "job_end_time":  "1773200210",
+    "job_gid":  "4206200",
+    "job_gpus":  "1",
+    "job_id":  "3871611",
+    "job_name":  "mmada-rf",
+    "job_nodelist":  "ga032",
+    "job_num_nodes":  "1",
+    "job_partition":  "a100_tandon",
+    "job_qos":  "gpu48",
+    "job_start_time":  "1773113810",
+    "job_uid":  "4206200",
+    "job_user":  "zz5070",
+    "jobid":  "3871611",
+    "jobtmp":  "/state/partition1/job-3871611",
+    "localid":  "0",
+    "mem_per_node":  "102400",
+    "nnodes":  "1",
+    "nodeid":  "0",
+    "nodelist":  "ga032",
+    "nprocs":  "1",
+    "ntasks":  "1",
+    "oom_kill_step":  "0",
+    "prio_process":  "0",
+    "procid":  "0",
+    "script_context":  "prolog_task",
+    "submit_dir":  "/scratch/zz5070/MMaDA",
+    "submit_host":  "torch-login-4.hpc-infra.svc.cluster.local",
+    "task_pid":  "955271",
+    "tasks_per_node":  "1",
+    "tmpdir":  "/state/partition1/job-3871611",
+    "topology_addr":  "ga032",
+    "topology_addr_pattern":  "node",
+    "tres_per_task":  "cpu=8"
+  },
+  "writerId":  "jr076iazzn96v2h37d5gcj8n7l4g7n37"
+}

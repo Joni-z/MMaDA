@@ -42,8 +42,9 @@ from training.utils import get_config, flatten_omega_conf, image_transform
 from training.imagenet_dataset import ImageNetDataset
 from parquet import RefinedWebDataset, ChatDataset
 
-from models import  MAGVITv2, get_mask_schedule, MMadaModelLM, MMadaConfig
-from training.prompting_utils import UniversalPrompting, \
+from models import MAGVITv2, get_mask_schedule, MMadaModelLM, MMadaConfig
+from training.prompting_utils import UniversalPrompting
+from training.vision_rectified_flow import prepare_t2i_batch_rectified_flow, use_rectified_flow
 
 from models.lr_schedulers import get_scheduler
 from models.logging import set_verbosity_info, set_verbosity_error
@@ -184,7 +185,17 @@ def main():
     vq_model.eval()
     vq_model.requires_grad_(False)
 
-    model = MMadaModelLM.from_pretrained(config.model.mmada.pretrained_model_path, torch_dtype=torch.bfloat16).to(accelerator.device)
+    base_config = AutoConfig.from_pretrained(config.model.mmada.pretrained_model_path).to_dict()
+    mmada_config_dict = {k: v for k, v in config.model.mmada.items()}
+    merged_config = {**base_config, **mmada_config_dict}
+    mmada_config = MMadaConfig(**merged_config)
+    model = MMadaModelLM.from_pretrained(
+        config.model.mmada.pretrained_model_path,
+        torch_dtype=torch.bfloat16,
+        config=mmada_config,
+    ).to(accelerator.device)
+    model.resize_token_embeddings(mmada_config.new_vocab_size)
+    model.config.embedding_size = model.config.vocab_size
 
     mask_id = model.config.mask_token_id
 
@@ -455,6 +466,17 @@ def main():
             is_train: bool = True,
             seed: int = None
     ):
+        if use_rectified_flow(config):
+            rf_config = config.training.get("vision_rectified_flow", {})
+            return prepare_t2i_batch_rectified_flow(
+                vq_model=vq_model,
+                uni_prompting=uni_prompting,
+                pixel_values=pixel_values_or_image_ids,
+                texts=texts,
+                mask_id=mask_id,
+                min_t=rf_config.get("min_t", 1e-3),
+                max_t=rf_config.get("max_t", 1.0),
+            )
 
         image_tokens = vq_model.get_code(pixel_values_or_image_ids)
         image_tokens = image_tokens + len(uni_prompting.text_tokenizer)
@@ -559,10 +581,16 @@ def main():
             (
                 input_ids,
                 labels,
-                mask_prob,
+                t2i_aux,
                 image_tokens_ori,
-                t2i_masks
+                t2i_masks,
             ) = prepare_inputs_and_labels(pixel_values, texts, config.training.min_masking_rate)
+            if use_rectified_flow(config):
+                vision_t2i = t2i_aux
+                mask_prob = vision_t2i["timesteps"]
+            else:
+                vision_t2i = None
+                mask_prob = t2i_aux
 
             # *-------*-------*-------*-------*-------*-------*-------*-------*-------*-------*-------*
             # Build formatted sequences for language modeling
@@ -643,7 +671,8 @@ def main():
                     p_mask_mmu=p_mask_mmu,  
                     answer_lengths=answer_lengths,
                     t2i_masks=t2i_masks,
-                    answer_lengths_lm=answer_lengths_lm
+                    answer_lengths_lm=answer_lengths_lm,
+                    vision_t2i=vision_t2i,
                 )
                 # Gather the losses across all processes for logging (if we use distributed training).
                 avg_loss_t2i = accelerator.gather(loss_t2i.repeat(config.training.batch_size_t2i)).mean()
@@ -800,6 +829,10 @@ def visualize_predictions(
         accelerator
 ):
     logger.info("Visualizing predictions...")
+    if use_rectified_flow(config):
+        logger.info("Skipping discrete token visualization for rectified flow vision training.")
+        model.train()
+        return
     model.eval()
 
     recons_images = vq_model.decode_code(image_tokens_ori - len(uni_prompting.text_tokenizer))

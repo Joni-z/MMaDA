@@ -6,7 +6,7 @@ wandb:
 experiment:
     project: "mmada-training-stage4"
     name: "mmada-training-stage4-llada-instruct"
-    output_dir: "mmada-training-stage4-llada-instruct"
+    output_dir: "/scratch/zz5070/MMaDA/results/mmada-training-stage4-llada-instruct"
     max_train_examples_t2i: 40000000    # 
     max_train_examples_mmu: 40000000    #
     save_every: 10000
@@ -25,7 +25,7 @@ model:
 
     mmada:
         tokenizer_path: "GSAI-ML/LLaDA-8B-Instruct"
-        pretrained_model_path: "/data_storage/ty/MMaDA/mmada-training-stage3-llada-instruct-512-cot-uni/checkpoint-210000/unwrapped_model"
+        pretrained_model_path: "/scratch/zz5070/MMaDA/results/mmada-training-stage3-llada-instruct-512-cot-uni/checkpoint-210000/unwrapped_model"
         w_clip_vit: False
         new_vocab_size: 134656
         llm_vocab_size: 126464
@@ -41,37 +41,37 @@ dataset:
     und_type: "captioning"
     combined_loader_mode: "max_size_cycle"
     params:
-        train_t2i_shards_path_or_url: [ "/data_storage/shared/datasets/JourneyDB/train/imgs/data/train/imgs/{000..199}.tgz",
-                                        "/data_storage/shared/datasets/laion-aesthetics-12m-filter/{00000..00999}.tar",
-                                        # "/data_storage/shared/datasets/text-to-image-2M/data_512_2M/data_{000000..000046}.tar"
+        train_t2i_shards_path_or_url: [ "/projects/work/public/ml-datasets/JourneyDB/train/imgs/data/train/imgs/{000..199}.tgz",
+                                        "/projects/work/public/ml-datasets/laion-aesthetics-12m-filter/{00000..00999}.tar",
+                                        # "/projects/work/public/ml-datasets/text-to-image-2M/data_512_2M/data_{000000..000046}.tar"
         ]
-        train_mmu_shards_path_or_url: [ "/data_storage/shared/datasets/multimodal_cot/ai2d/new_images.tar",
-                                        "/data_storage/shared/datasets/multimodal_cot/clevr/images.tar",  
-                                        "/data_storage/shared/datasets/multimodal_cot/docvqa/images.tar",  
-                                        "/data_storage/shared/datasets/multimodal_cot/geo/images.tar",
+        train_mmu_shards_path_or_url: [ "/projects/work/public/ml-datasets/multimodal_cot/ai2d/new_images.tar",
+                                        "/projects/work/public/ml-datasets/multimodal_cot/clevr/images.tar",
+                                        "/projects/work/public/ml-datasets/multimodal_cot/docvqa/images.tar",
+                                        "/projects/work/public/ml-datasets/multimodal_cot/geo/images.tar",
         ]
-        train_lm_shards_path_or_url: "/data_storage/shared/datasets/falcon-refinedweb/data/data/*.parquet" 
-        train_instruct_shards_path_or_url: "/data_storage/shared/datasets/stage4_instruct/*.parquet" 
+        train_lm_shards_path_or_url: "/projects/work/public/ml-datasets/falcon-refinedweb/data/data/*.parquet"
+        train_instruct_shards_path_or_url: "/projects/work/public/ml-datasets/stage4_instruct/*.parquet"
         add_caption_prompt: True
-        external_caption_path: "/data_storage/shared/datasets/SAM-LLaVA-Captions10M"
-        external_journeydb_caption_path: "/data_storage/shared/datasets/journeydb_anno/train_journeydb_anno.json"
-        external_laion12m_caption_path: "/data_storage/ty/datasets/laion-aesthetics-12m-images-2"
-        external_cc12m_caption_path: "/data_storage/shared/datasets/cc12m/new_captions"
-        external_text_to_image_2M_512_caption_path: "/data_storage/shared/datasets/text-to-image-2M/data_512_2M_captions"
-        external_ai2d_caption_path: "/data_storage/shared/datasets/multimodal_cot/ai2d/new_metadata.csv"
-        external_clevr_caption_path: "/data_storage/shared/datasets/multimodal_cot/clevr/metadata.csv"
-        external_docvqa_caption_path: "/data_storage/shared/datasets/multimodal_cot/docvqa/metadata.csv"
-        external_geo_caption_path: "/data_storage/shared/datasets/multimodal_cot/geo/metadata.csv"
-        external_vqa_caption_path: "/data_storage/shared/datasets/LLaVA-Instruct-150K/llava_v1_5_mix665k.json"
-        external_clevr2_caption_path: "/data_storage/ty/datasets/Clevr_CoGenT_TrainA_70K_Complex/captions.json"
-        external_geo170k_caption_path: "/data_storage/ty/shared/datasets/Geo170K/Geo170K/all.json"
-        vqa_images_path: "/data_storage/shared/datasets/LLaVA-Instruct-150K-images"
-        clevr2_images_path: "/data_storage/ty/datasets/Clevr_CoGenT_TrainA_70K_Complex/images"
-        geo170k_images_path: "/data_storage/ty/shared/datasets/Geo170K/Geo170K/images"
+        external_caption_path: "/projects/work/public/ml-datasets/SAM-LLaVA-Captions10M"
+        external_journeydb_caption_path: "/projects/work/public/ml-datasets/journeydb_anno/train_journeydb_anno.json"
+        external_laion12m_caption_path: "/projects/work/public/ml-datasets/laion-aesthetic-12m-captions"
+        external_cc12m_caption_path: "/projects/work/public/ml-datasets/cc12m/new_captions"
+        external_text_to_image_2M_512_caption_path: "/projects/work/public/ml-datasets/text-to-image-2M/data_512_2M_captions"
+        external_ai2d_caption_path: "/projects/work/public/ml-datasets/multimodal_cot/ai2d/new_metadata.csv"
+        external_clevr_caption_path: "/projects/work/public/ml-datasets/multimodal_cot/clevr/metadata.csv"
+        external_docvqa_caption_path: "/projects/work/public/ml-datasets/multimodal_cot/docvqa/metadata.csv"
+        external_geo_caption_path: "/projects/work/public/ml-datasets/multimodal_cot/geo/metadata.csv"
+        external_vqa_caption_path: "/projects/work/public/ml-datasets/LLaVA-Instruct-150K/llava_v1_5_mix665k.json"
+        external_clevr2_caption_path: "/projects/work/public/ml-datasets/Clevr_CoGenT_TrainA_70K_Complex/captions.json"
+        external_geo170k_caption_path: "/projects/work/public/ml-datasets/Geo170K/Geo170K/all.json"
+        vqa_images_path: "/projects/work/public/ml-datasets/LLaVA-Instruct-150K-images"
+        clevr2_images_path: "/projects/work/public/ml-datasets/Clevr_CoGenT_TrainA_70K_Complex/images"
+        geo170k_images_path: "/projects/work/public/ml-datasets/Geo170K/Geo170K/images"
         validation_prompts_file: "validation_prompts/text2image_prompts.txt"
-        mmu_image_root: "/data_storage/ty/MMaDA/mmu_validation"
-        mmu_validation_prompts_file: "/data_storage/ty/MMaDA/mmu_validation/prompts_with_vqa.json"
-        lm_chat_validation_jsonl: "/data_storage/ty/MMaDA/lm_chat_validation/questions.jsonl"
+        mmu_image_root: "/scratch/zz5070/MMaDA/mmu_validation"
+        mmu_validation_prompts_file: "/scratch/zz5070/MMaDA/mmu_validation/prompts_with_vqa.json"
+        lm_chat_validation_jsonl: "/scratch/zz5070/MMaDA/lm_chat_validation/questions.jsonl"
         shuffle_buffer_size: 1000
         num_workers: 16
         resolution: 512
@@ -130,5 +130,5 @@ training:
     instruct_in_lm_coeff: 0.98
 
 validation:
-    quantative_prompts_file: "/data_storage/ty/MMaDA/validation_prompts/quantative.txt" 
+    quantative_prompts_file: "/scratch/zz5070/MMaDA/validation_prompts/quantative.txt"
     quantative_batch_size: 8

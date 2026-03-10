@@ -1,0 +1,78 @@
+03/09/2026 23:37:58 - INFO - root - Saving config to /scratch/zz5070/MMaDA/results/mmada-training-stage1-llada-instruct-rf/config.yaml
+03/09/2026 23:37:58 - INFO - __main__ - Loading models and optimizer
+self.sptids_dict: {'<|soi|>': tensor([126084]), '<|eoi|>': tensor([126085]), '<|sov|>': tensor([126086]), '<|eov|>': tensor([126087]), '<|t2i|>': tensor([126088]), '<|mmu|>': tensor([126089]), '<|t2v|>': tensor([126090]), '<|v2v|>': tensor([126091]), '<|lvg|>': tensor([126092]), '[iPAD]': tensor([126093]), '<|r2i|>': tensor([126094]), '<|sot|>': tensor([126080]), '<|eot|>': tensor([126081]), '<|end_header_id|>': tensor([126347]), '<|eot_id|>': tensor([126348]), '<|start_header_id|>': tensor([126346])}
+special tokens :
+ {'<|soi|>': tensor([126084]), '<|eoi|>': tensor([126085]), '<|sov|>': tensor([126086]), '<|eov|>': tensor([126087]), '<|t2i|>': tensor([126088]), '<|mmu|>': tensor([126089]), '<|t2v|>': tensor([126090]), '<|v2v|>': tensor([126091]), '<|lvg|>': tensor([126092]), '[iPAD]': tensor([126093]), '<|r2i|>': tensor([126094]), '<|sot|>': tensor([126080]), '<|eot|>': tensor([126081]), '<|end_header_id|>': tensor([126347]), '<|eot_id|>': tensor([126348]), '<|start_header_id|>': tensor([126346])}
+Working with z of shape (1, 13, 16, 16) = 3328 dimensions.
+Look-up free quantizer with codebook size: 8192
+Downloading shards: 100%|██████████| 6/6 [00:16<00:00,  2.78s/it]
+Initializing MMadaModelLM with config: MMadaConfig {
+  "_attn_implementation_autoset": true,
+  "_name_or_path": "GSAI-ML/LLaDA-8B-Instruct",
+  "activation_type": "silu",
+  "alibi": false,
+  "alibi_bias_max": 8.0,
+  "architectures": [
+    "LLaDAModelLM"
+  ],
+  "attention_dropout": 0.0,
+  "attention_layer_norm": false,
+  "attention_layer_norm_with_affine": true,
+  "auto_map": {
+    "AutoConfig": "GSAI-ML/LLaDA-8B-Instruct--configuration_llada.LLaDAConfig",
+    "AutoModel": "GSAI-ML/LLaDA-8B-Instruct--modeling_llada.LLaDAModelLM",
+    "AutoModelForCausalLM": "GSAI-ML/LLaDA-8B-Instruct--modeling_llada.LLaDAModelLM"
+  },
+  "bias_for_layer_norm": false,
+  "block_group_size": 1,
+  "block_type": "llama",
+  "codebook_size": 8192,
+  "d_model": 4096,
+  "embedding_dropout": 0.0,
+  "embedding_size": 126464,
+  "eos_token_id": 126081,
+  "flash_attention": false,
+  "include_bias": false,
+  "include_qkv_bias": false,
+  "init_cutoff_factor": null,
+  "init_device": "meta",
+  "init_fn": "mitchell",
+  "init_std": 0.02,
+  "input_emb_norm": false,
+  "layer_norm_type": "rms",
+  "layer_norm_with_affine": true,
+  "llm_vocab_size": 126464,
+  "mask_token_id": 126336,
+  "max_sequence_length": 4096,
+  "mlp_hidden_size": 12288,
+  "mlp_ratio": 4,
+  "model_type": "mmada",
+  "multi_query_attention": null,
+  "n_heads": 32,
+  "n_kv_heads": 32,
+  "n_layers": 32,
+  "new_vocab_size": 134656,
+  "num_new_special_tokens": 0,
+  "num_vq_tokens": 256,
+  "pad_token_id": 126081,
+  "precision": "amp_bf16",
+  "pretrained_model_path": "GSAI-ML/LLaDA-8B-Instruct",
+  "residual_dropout": 0.0,
+  "rms_norm_eps": 1e-05,
+  "rope": true,
+  "rope_full_precision": true,
+  "rope_theta": 500000.0,
+  "scale_logits": false,
+  "tie_word_embeddings": false,
+  "transformers_version": "4.46.0",
+  "use_cache": false,
+  "vision_diffusion_type": "rectified_flow",
+  "vision_latent_dim": 13,
+  "vocab_size": 126464,
+  "w_clip_vit": false,
+  "weight_tying": false
+}
+Loading checkpoint shards: 100%|██████████| 6/6 [00:02<00:00,  2.90it/s]
+Some weights of MMadaModelLM were not initialized from the model checkpoint at GSAI-ML/LLaDA-8B-Instruct and are newly initialized: ['vision_latent_input_proj.bias', 'vision_latent_input_proj.weight', 'vision_timestep_proj.0.bias', 'vision_timestep_proj.0.weight', 'vision_timestep_proj.2.bias', 'vision_timestep_proj.2.weight', 'vision_velocity_head.0.bias', 'vision_velocity_head.0.weight', 'vision_velocity_head.2.bias', 'vision_velocity_head.2.weight']
+You should probably TRAIN this model on a down-stream task to be able to use it for predictions and inference.
+The new embeddings will be initialized from a multivariate normal distribution that has old embeddings' mean and covariance. As described in this article: https://nlp.stanford.edu/~johnhew/vocab-expansion.html. To disable this, use `mean_resizing=False`

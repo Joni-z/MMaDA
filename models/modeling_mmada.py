@@ -43,6 +43,9 @@ from .configuration_llada import (
 )
 
 from .modeling_llada import LLaDAModelLM
+from .rectified_flow import (
+    sinusoidal_timestep_embedding,
+)
 from .sampling import cosine_schedule, mask_by_random_topk
 from transformers import PretrainedConfig
 
@@ -95,6 +98,8 @@ class MMadaConfig(PretrainedConfig):
             "num_new_special_tokens",
             "gradient_checkpointing",
             "new_vocab_size",
+            "vision_diffusion_type",
+            "vision_latent_dim",
         ]
 
         for key in allowed_keys:
@@ -110,9 +115,87 @@ class MMadaModelLM(LLaDAModelLM):
         print(f"Initializing MMadaModelLM with config: {config}")
         super().__init__(config, *args, **kwargs)
 
+        self.vision_diffusion_type = getattr(config, "vision_diffusion_type", "discrete")
+        self.vision_latent_dim = getattr(config, "vision_latent_dim", 13)
+        if self.uses_rectified_flow():
+            self.vision_latent_input_proj = nn.Linear(self.vision_latent_dim, config.d_model)
+            self.vision_timestep_proj = nn.Sequential(
+                nn.Linear(config.d_model, config.d_model),
+                nn.SiLU(),
+                nn.Linear(config.d_model, config.d_model),
+            )
+            self.vision_velocity_head = nn.Sequential(
+                nn.Linear(config.d_model, config.d_model),
+                nn.SiLU(),
+                nn.Linear(config.d_model, self.vision_latent_dim),
+            )
+
         # # resize token embeddings
         # print(f"Resizing token embeddings to {config.new_vocab_size}")
         # self.resize_token_embeddings(config.new_vocab_size)
+
+    def uses_rectified_flow(self) -> bool:
+        return self.vision_diffusion_type == "rectified_flow"
+
+    def _get_t2i_image_slice(self, seq_len: int) -> slice:
+        start = seq_len - self.config.num_vq_tokens - 1
+        end = seq_len - 1
+        return slice(start, end)
+
+    def _build_rectified_flow_image_embeddings(
+        self,
+        image_latents: torch.Tensor,
+        timesteps: torch.Tensor,
+        dtype: torch.dtype,
+    ) -> torch.Tensor:
+        image_latents = image_latents.to(dtype=dtype)
+        latent_embeds = self.vision_latent_input_proj(image_latents)
+        timestep_embeds = sinusoidal_timestep_embedding(timesteps, latent_embeds.shape[-1]).to(
+            device=latent_embeds.device,
+            dtype=dtype,
+        )
+        timestep_embeds = self.vision_timestep_proj(timestep_embeds).unsqueeze(1)
+        return latent_embeds + timestep_embeds
+
+    def _latents_to_codebook_ids(
+        self,
+        image_latents: torch.Tensor,
+        codebook_size: int,
+    ) -> torch.LongTensor:
+        power_vals = 2 ** torch.arange(
+            self.vision_latent_dim - 1,
+            -1,
+            -1,
+            device=image_latents.device,
+            dtype=torch.long,
+        )
+        binary = (image_latents > 0).to(torch.long)
+        codebook_ids = (binary * power_vals.view(1, 1, -1)).sum(dim=-1)
+        return codebook_ids.clamp_(min=0, max=codebook_size - 1)
+
+    def _predict_rectified_flow_velocity(
+        self,
+        input_ids: torch.LongTensor,
+        attention_bias: torch.Tensor,
+        image_latents: torch.Tensor,
+        timesteps: torch.Tensor,
+    ) -> torch.Tensor:
+        image_slice = self._get_t2i_image_slice(input_ids.shape[1])
+        inputs_embeds = self.get_input_embeddings()(input_ids)
+        inputs_embeds[:, image_slice, :] = self._build_rectified_flow_image_embeddings(
+            image_latents=image_latents,
+            timesteps=timesteps,
+            dtype=inputs_embeds.dtype,
+        )
+
+        outputs = self(
+            input_ids=input_ids,
+            inputs_embeds=inputs_embeds,
+            attention_bias=attention_bias,
+            output_hidden_states=True,
+        )
+        image_hidden_states = outputs.hidden_states[-1][:, image_slice, :]
+        return self.vision_velocity_head(image_hidden_states)
 
     @torch.no_grad()
     def t2i_generate(
@@ -133,6 +216,17 @@ class MMadaModelLM(LLaDAModelLM):
             codebook_size = 8192,
             **kwargs,
     ):
+        if self.uses_rectified_flow():
+            return self._t2i_generate_rectified_flow(
+                input_ids=input_ids,
+                uncond_input_ids=uncond_input_ids,
+                attention_mask=attention_mask,
+                uncond_attention_mask=uncond_attention_mask,
+                timesteps=timesteps,
+                guidance_scale=guidance_scale,
+                generator=generator,
+                codebook_size=codebook_size,
+            )
         """
         Generate 1:1 similar to the original MaskGit repo
         https://github.com/google-research/maskgit/blob/main/maskgit/libml/parallel_decode.py#L79
@@ -209,6 +303,70 @@ class MMadaModelLM(LLaDAModelLM):
             input_ids_minus_lm_vocab_size = torch.where(masking, mask_token_id, sampled_ids)
 
         return sampled_ids
+
+    @torch.no_grad()
+    def _t2i_generate_rectified_flow(
+        self,
+        input_ids: torch.LongTensor,
+        uncond_input_ids: torch.LongTensor = None,
+        attention_mask: torch.Tensor = None,
+        uncond_attention_mask: torch.Tensor = None,
+        timesteps: int = 18,
+        guidance_scale: float = 0.0,
+        generator: torch.Generator = None,
+        codebook_size: int = 8192,
+    ):
+        batch_size = input_ids.shape[0]
+        image_latents = torch.randn(
+            batch_size,
+            self.config.num_vq_tokens,
+            self.vision_latent_dim,
+            device=input_ids.device,
+            dtype=self.get_input_embeddings().weight.dtype,
+            generator=generator,
+        )
+
+        if attention_mask is None:
+            attention_mask = torch.ones_like(input_ids, dtype=torch.bool)
+        attention_bias = (attention_mask[:, :, None] & attention_mask[:, None, :]).bool().unsqueeze(1)
+
+        if uncond_input_ids is not None and guidance_scale > 0:
+            if uncond_attention_mask is None:
+                uncond_attention_mask = torch.ones_like(uncond_input_ids, dtype=torch.bool)
+            all_attention_mask = torch.cat([attention_mask, uncond_attention_mask], dim=0)
+            guided_attention_bias = (all_attention_mask[:, :, None] & all_attention_mask[:, None, :]).bool().unsqueeze(1)
+        else:
+            guided_attention_bias = attention_bias
+
+        for step in range(timesteps):
+            t = torch.full(
+                (batch_size,),
+                float(step) / float(timesteps),
+                device=input_ids.device,
+                dtype=image_latents.dtype,
+            )
+            if uncond_input_ids is not None and guidance_scale > 0:
+                model_input = torch.cat([input_ids, uncond_input_ids], dim=0)
+                model_latents = torch.cat([image_latents, image_latents], dim=0)
+                model_timesteps = torch.cat([t, t], dim=0)
+                pred_velocity = self._predict_rectified_flow_velocity(
+                    input_ids=model_input,
+                    attention_bias=guided_attention_bias,
+                    image_latents=model_latents,
+                    timesteps=model_timesteps,
+                )
+                cond_velocity, uncond_velocity = torch.chunk(pred_velocity, 2, dim=0)
+                pred_velocity = (1 + guidance_scale) * cond_velocity - guidance_scale * uncond_velocity
+            else:
+                pred_velocity = self._predict_rectified_flow_velocity(
+                    input_ids=input_ids,
+                    attention_bias=attention_bias,
+                    image_latents=image_latents,
+                    timesteps=t,
+                )
+            image_latents = image_latents + pred_velocity / timesteps
+
+        return self._latents_to_codebook_ids(image_latents, codebook_size=codebook_size)
     
     def forward_process(
             self,
@@ -222,17 +380,46 @@ class MMadaModelLM(LLaDAModelLM):
             p_mask_mmu=None,
             answer_lengths=None,
             t2i_masks=None,
-            answer_lengths_lm=None
+            answer_lengths_lm=None,
+            vision_t2i=None,
             ):
         # attention bias, True for batch_size, 1, seq_len, seq_len  
-        attention_bias = torch.ones(input_ids.shape[0], 1, input_ids.shape[1], input_ids.shape[1])
+        attention_bias = torch.ones(
+            input_ids.shape[0],
+            1,
+            input_ids.shape[1],
+            input_ids.shape[1],
+            device=input_ids.device,
+            dtype=torch.bool,
+        )
         attention_bias_t2i = (t2i_masks[:, :, None] & t2i_masks[:, None, :]).bool().unsqueeze(1)
         attention_bias[:batch_size_t2i] = attention_bias_t2i
-        logits = self(input_ids, attention_bias=attention_bias).logits 
+        inputs_embeds = None
+        if vision_t2i is not None and batch_size_t2i > 0:
+            image_slice = self._get_t2i_image_slice(input_ids.shape[1])
+            inputs_embeds = self.get_input_embeddings()(input_ids)
+            inputs_embeds[:batch_size_t2i, image_slice, :] = self._build_rectified_flow_image_embeddings(
+                image_latents=vision_t2i["image_latents"],
+                timesteps=vision_t2i["timesteps"],
+                dtype=inputs_embeds.dtype,
+            )
+
+        outputs = self(
+            input_ids=input_ids,
+            inputs_embeds=inputs_embeds,
+            attention_bias=attention_bias,
+            output_hidden_states=vision_t2i is not None and batch_size_t2i > 0,
+        )
+        logits = outputs.logits
         self.output_size = logits.shape[-1]
 
         if batch_size_t2i == 0:
             loss_t2i = torch.tensor(0.0, device=input_ids.device)
+        elif vision_t2i is not None:
+            image_hidden_states = outputs.hidden_states[-1][:batch_size_t2i, image_slice, :]
+            pred_velocity = self.vision_velocity_head(image_hidden_states)
+            target_velocity = vision_t2i["target_velocity"].to(pred_velocity.device, dtype=pred_velocity.dtype)
+            loss_t2i = F.mse_loss(pred_velocity.float(), target_velocity.float())
         else:
             loss_t2i = F.cross_entropy(
                 logits[:batch_size_t2i, max_seq_length + 1:].contiguous().view(-1, self.output_size),
@@ -281,7 +468,14 @@ class MMadaModelLM(LLaDAModelLM):
             answer_lengths_r2i=None,
             ):
         # attention bias, True for batch_size, 1, seq_len, seq_len  
-        attention_bias = torch.ones(input_ids.shape[0], 1, input_ids.shape[1], input_ids.shape[1])
+        attention_bias = torch.ones(
+            input_ids.shape[0],
+            1,
+            input_ids.shape[1],
+            input_ids.shape[1],
+            device=input_ids.device,
+            dtype=torch.bool,
+        )
         attention_bias_t2i = (t2i_masks[:, :, None] & t2i_masks[:, None, :]).bool().unsqueeze(1)
         attention_bias[:batch_size_t2i] = attention_bias_t2i
         logits = self(input_ids, attention_bias=attention_bias).logits 
@@ -353,7 +547,14 @@ class MMadaModelLM(LLaDAModelLM):
             t2i_masks=None
             ):
         # attention bias, True for batch_size, 1, seq_len, seq_len  
-        attention_bias = torch.ones(input_ids.shape[0], 1, input_ids.shape[1], input_ids.shape[1])
+        attention_bias = torch.ones(
+            input_ids.shape[0],
+            1,
+            input_ids.shape[1],
+            input_ids.shape[1],
+            device=input_ids.device,
+            dtype=torch.bool,
+        )
         attention_bias_t2i = (t2i_masks[:, :, None] & t2i_masks[:, None, :]).bool().unsqueeze(1)
         attention_bias[:batch_size_t2i] = attention_bias_t2i
         logits = self(input_ids, attention_bias=attention_bias).logits 

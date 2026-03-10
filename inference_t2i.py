@@ -67,7 +67,18 @@ if __name__ == '__main__':
     vq_model = vq_model.from_pretrained(config.model.vq_model.vq_model_name).to(device)
     vq_model.requires_grad_(False)
     vq_model.eval()
-    model = MMadaModelLM.from_pretrained(config.model.mmada.pretrained_model_path, trust_remote_code=True, torch_dtype=torch.bfloat16)
+    base_config = AutoConfig.from_pretrained(config.model.mmada.pretrained_model_path).to_dict()
+    mmada_config_dict = {k: v for k, v in config.model.mmada.items()}
+    merged_config = {**base_config, **mmada_config_dict}
+    mmada_config = MMadaConfig(**merged_config)
+    model = MMadaModelLM.from_pretrained(
+        config.model.mmada.pretrained_model_path,
+        trust_remote_code=True,
+        torch_dtype=torch.bfloat16,
+        config=mmada_config,
+    )
+    model.resize_token_embeddings(mmada_config.new_vocab_size)
+    model.config.embedding_size = model.config.vocab_size
 
 
     model.to(device)
